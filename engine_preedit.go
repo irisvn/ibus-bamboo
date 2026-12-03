@@ -221,7 +221,28 @@ func (e *IBusBambooEngine) commitText(str string) {
 	log.Printf("Commit Text [%s]\n", str)
 	var now = time.Now()
 	e.lastCommitText = now.UnixNano()
-	e.CommitText(ibus.NewText(e.encodeText(str)))
+	// Workaround for XIM clients (e.g. Zed on X11) whose compound-text decoder
+	// drops ASCII bytes that follow non-ASCII text in a single commit
+	// ("ếng" -> "ế"). Split the commit so ASCII never trails non-ASCII.
+	for _, chunk := range splitCommitChunks(e.encodeText(str)) {
+		e.CommitText(ibus.NewText(chunk))
+	}
+}
+
+// splitCommitChunks splits s before every ASCII rune that directly follows a
+// non-ASCII rune: "tiếng " -> ["tiế", "ng "].
+func splitCommitChunks(s string) []string {
+	var chunks []string
+	var start = 0
+	var prevNonASCII = false
+	for i, r := range s {
+		if r < 0x80 && prevNonASCII {
+			chunks = append(chunks, s[start:i])
+			start = i
+		}
+		prevNonASCII = r >= 0x80
+	}
+	return append(chunks, s[start:])
 }
 
 func (e *IBusBambooEngine) getVnSeq() string {

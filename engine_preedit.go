@@ -221,28 +221,25 @@ func (e *IBusBambooEngine) commitText(str string) {
 	log.Printf("Commit Text [%s]\n", str)
 	var now = time.Now()
 	e.lastCommitText = now.UnixNano()
-	// Workaround for XIM clients (e.g. Zed on X11) whose compound-text decoder
-	// drops ASCII bytes that follow non-ASCII text in a single commit
-	// ("ếng" -> "ế"). Split the commit so ASCII never trails non-ASCII.
-	for _, chunk := range splitCommitChunks(e.encodeText(str)) {
+	// Commit one rune at a time. Works around two client bugs:
+	//  - XIM clients (Zed on X11): the compound-text decoder drops ASCII that
+	//    follows non-ASCII in one commit ("ếng" -> "ế"), zed#67231.
+	//  - Chromium web terminals (xterm.js): a multi-char commit arrives as an
+	//    insertText event and is ignored right after forwarded BackSpaces
+	//    ("ãu" + x -> BS BS "aux" -> nothing). Single-char commits are
+	//    delivered like normal key presses and survive.
+	for _, chunk := range splitCommitRunes(e.encodeText(str)) {
 		e.CommitText(ibus.NewText(chunk))
 	}
 }
 
-// splitCommitChunks splits s before every ASCII rune that directly follows a
-// non-ASCII rune: "tiếng " -> ["tiế", "ng "].
-func splitCommitChunks(s string) []string {
-	var chunks []string
-	var start = 0
-	var prevNonASCII = false
-	for i, r := range s {
-		if r < 0x80 && prevNonASCII {
-			chunks = append(chunks, s[start:i])
-			start = i
-		}
-		prevNonASCII = r >= 0x80
+// splitCommitRunes splits s into single-rune strings: "tiếng" -> t,i,ế,n,g.
+func splitCommitRunes(s string) []string {
+	var chunks = make([]string, 0, len(s))
+	for _, r := range s {
+		chunks = append(chunks, string(r))
 	}
-	return append(chunks, s[start:])
+	return chunks
 }
 
 func (e *IBusBambooEngine) getVnSeq() string {

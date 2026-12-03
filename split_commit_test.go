@@ -5,17 +5,16 @@ import (
 	"testing"
 )
 
-func TestSplitCommitChunks(t *testing.T) {
+func TestSplitCommitRunes(t *testing.T) {
 	cases := map[string][]string{
-		"tiếng ":    {"tiế", "ng "},
-		"ệt":        {"ệt"[:3], "t"},
-		"người":     {"ngườ", "i"},
-		"abc":       {"abc"},
-		"ế":         {"ế"},
-		"việt nam,": {"việ", "t nam,"},
+		"tiếng ": {"t", "i", "ế", "n", "g", " "},
+		"aux":    {"a", "u", "x"},
+		"ãu":     {"ã", "u"},
+		"ế":      {"ế"},
+		"":       {},
 	}
 	for in, want := range cases {
-		if got := splitCommitChunks(in); !reflect.DeepEqual(got, want) {
+		if got := splitCommitRunes(in); !reflect.DeepEqual(got, want) {
 			t.Errorf("%q: got %q want %q", in, got, want)
 		}
 	}

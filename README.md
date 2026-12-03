@@ -1,172 +1,138 @@
-IBus Bamboo - Bộ gõ tiếng Việt cho Linux/BSD
-===================================
-[![GitHub release](https://img.shields.io/github/release/BambooEngine/ibus-bamboo.svg)](https://github.com/BambooEngine/ibus-bamboo/releases/latest)
-[![License: GPL v3](https://img.shields.io/badge/License-GPL%20v3-blue.svg)](https://opensource.org/licenses/GPL-3.0)
-[![contributions welcome](https://img.shields.io/badge/contributions-welcome-brightgreen.svg?style=flat)](https://github.com/BambooEngine/ibus-bamboo)
+IBus Bamboo (bản fork)
+======================
 
-## Lưu ý 🚧:
+Bộ gõ tiếng Việt cho Linux, fork từ [BambooEngine/ibus-bamboo](https://github.com/BambooEngine/ibus-bamboo) (v0.8.5).
 
-Dự án đã bị đình trệ trong 1 thời gian khá dài và có thể sẽ không được duy trì trong tương lai. Các bạn có thể sử dụng fcitx5-unikey là giải pháp thay thế khác (gần như tính năng đã hoàn thành và hỗ trợ Wayland tốt hơn).
-Nếu bạn muốn cứu sống ibus-bamboo hoặc thảo luận về tương lai của dự án tại đây https://github.com/BambooEngine/ibus-bamboo/issues/590
+Bản fork này gửi chữ cho ứng dụng **từng ký tự một**, nhờ vậy sửa được các lỗi:
+
+- **Zed** (X11): rơi chữ khi bỏ dấu, ví dụ `tieengs` ra `tiếg`.
+- **Web terminal trên Edge/Chrome**: mất chữ sau khi bỏ dấu, ví dụ `ps ãu` gõ thêm `x` thì ra `ps `.
 
 ## Mục lục
 
-- [Sơ lược tính năng](#sơ-lược-tính-năng)
-- [Hướng dẫn cài đặt](#hướng-dẫn-cài-đặt)
-	- [Dành cho Ubuntu, Mint và các distro tương tự](#ubuntu-và-các-distro-tương-tự)
-	- [Dành cho Arch Linux và các distro tương tự](#arch-linux-và-các-distro-tương-tự)
-	- [NixOS](#nixos)
-	- [Void Linux](#void-linux)
-	- [Cài đặt từ OpenBuildService](#cài-đặt-từ-openbuildservice)
-	- [Cài đặt từ mã nguồn](https://github.com/BambooEngine/ibus-bamboo/wiki/H%C6%B0%E1%BB%9Bng-d%E1%BA%ABn-c%C3%A0i-%C4%91%E1%BA%B7t-t%E1%BB%AB-m%C3%A3-ngu%E1%BB%93n)
-- [Hướng dẫn sử dụng](#hướng-dẫn-sử-dụng)
-- [Báo lỗi](#báo-lỗi)
-- [Giấy phép](#giấy-phép)
+- [Cài đặt](#cài-đặt)
+  - [Cài lần đầu](#cài-lần-đầu)
+  - [Cập nhật](#cập-nhật)
+  - [Quay lại bản cũ](#quay-lại-bản-cũ)
+- [Sử dụng](#sử-dụng)
+  - [Bật/tắt tiếng Việt](#bậttắt-tiếng-việt)
+  - [Chế độ gõ cho từng ứng dụng](#chế-độ-gõ-cho-từng-ứng-dụng)
+  - [Lưu ý](#lưu-ý)
 
-## Sơ lược tính năng
-* Hỗ trợ tất cả các bảng mã phổ biến:
-  * Unicode, TCVN (ABC)
-  * VIQR, VNI, VPS, VISCII, BK HCM1, BK HCM2,…
-  * Unicode UTF-8, Unicode NCR - for Web editors.
-* Các kiểu gõ thông dụng:
-  * Telex, Telex W, Telex 2, Telex + VNI + VIQR
-  * VNI, VIQR, Microsoft layout
-* Nhiều tính năng hữu ích, dễ dàng tùy chỉnh:
-  * Kiểm tra chính tả (sử dụng từ điển/luật ghép vần)
-  * Dấu thanh chuẩn và dấu thanh kiểu mới
-  * Bỏ dấu tự do, Gõ tắt,...
-  * 2666 emojis từ [emojiOne](https://github.com/joypixels/emojione)
-* Sử dụng phím tắt <kbd>Shift</kbd>+<kbd>~</kbd> để loại trừ ứng dụng không dùng bộ gõ, chuyển qua lại giữa các chế độ gõ:
-  	* Pre-edit (default)
-  	* Surrounding text, IBus ForwardKeyEvent,...
-   ![ibus-bamboo](https://github.com/BambooEngine/ibus-bamboo/raw/gh-resources/demo.gif)
+## Cài đặt
 
-## Hướng dẫn cài đặt
-### Ubuntu và các distro tương tự
+Đã kiểm tra trên Ubuntu 22.04, GNOME, phiên **Xorg (X11)**.
+
+### Cài lần đầu
+
+**1. Cài các gói cần thiết**
 
 ```sh
-sudo add-apt-repository ppa:bamboo-engine/ibus-bamboo
-sudo apt-get update
-sudo apt-get install ibus ibus-bamboo --install-recommends
-ibus restart
-# Đặt ibus-bamboo làm bộ gõ mặc định
-env DCONF_PROFILE=ibus dconf write /desktop/ibus/general/preload-engines "['BambooUs', 'Bamboo']" && gsettings set org.gnome.desktop.input-sources sources "[('xkb', 'us'), ('ibus', 'Bamboo')]"
+sudo apt install ibus git golang-go gcc libx11-dev libxtst-dev libgtk-3-dev
 ```
 
-### Arch Linux và các distro tương tự
-`ibus-bamboo` hiện đã có mặt trên [AUR](https://aur.archlinux.org/packages/ibus-bamboo). Đừng quên để lại 1 vote cho các maintainer để 1 ngày không xa nó được vào kho repo chính thức của Arch nhé!
-
-### NixOS
-
-#### Nixpkgs
-
-`ibus-bamboo` đã có mặt trên repo chính của Nixpkgs. Để cài đặt hãy chắc chắn rằng code sau đã có trong file cấu hình NixOS của bạn.
-
-```nix
-{
- i18n.inputMethod = {
-  enabled = "ibus";
-  ibus.engines = with pkgs.ibus-engines; [
-    bamboo
-  ];
- };
-}
-```
-
-#### Ibus-bamboo flake
-
-Nếu bạn không thích sử dụng package từ Nixpkgs, bạn có thể sử dụng bản mới nhất flake từ repo ibus-bamboo. Lưu ý rằng phương pháp này chỉ hoạt động với flake.
-
-Đầu tiên hãy chắc chắn rằng bạn đã thêm repo path vào trong nixos flake của bạn.
-
-Code ví dụ ở `flake.nix`:
-```nix
-{
-  inputs = {
-    nixpkgs = {
-      url = "github:nixos/nixpkgs/nixos-24.05";
-    };
-
-    ibus-bamboo = {
-      url = "github:BambooEngine/ibus-bamboo";
-    };
-  };
-
-  outputs = {
-    self,
-    nixpkgs,
-    ibus-bamboo
-  }@inputs:
-  let
-    inherit (self) outputs;
-
-    system = "x86_64-linux";
-  in
-  {
-    nixosConfigurations = {
-      nixos = nixpkgs.lib.nixosSystem {
-        specialArgs = { inherit inputs outputs system; };
-
-        # Some nixos config
-      };
-    };
-  }
-}
-```
-
-Tiếp theo bạn hãy tạo biến và thêm nó vào `ibus.engines`
-
-Code ví dụ ở `input-method.nix`:
-```nix
-{ inputs, system, ... }:
-
-let
-  bamboo = inputs.ibus-bamboo.packages."${system}".default;
-in
-{
-  i18n.inputMethod = {
-    enabled = "ibus";
-    ibus.engines = [
-      bamboo
-    ];
-  };
-}
-```
-
-Bước cuối cùng là cập nhập lại flake và chuyển đổi hệ thống sang cấu hình mới là xong.
-
-### Void Linux
-`ibus-bamboo` đã có mặt trên repo chính của Void Linux. Các bạn có thể cài đặt trực tiếp.
+**2. Tải mã nguồn**
 
 ```sh
-sudo xbps-install -S ibus-bamboo
+git clone git@github.com:irisvn/ibus-bamboo.git ~/Dev/ibus-bamboo
 ```
 
-### Cài đặt từ OpenBuildService
-[![OpenBuildService](https://github.com/BambooEngine/ibus-bamboo/raw/gh-resources/obs.png)](https://software.opensuse.org//download.html?project=home%3Alamlng&package=ibus-bamboo)
+**3. Build và cài đặt**
 
-## Hướng dẫn sử dụng
-Điểm khác biệt giữa `ibus-bamboo` và các bộ gõ khác là `ibus-bamboo` cung cấp nhiều chế độ gõ khác nhau (1 chế độ gõ có gạch chân và 5 chế độ gõ không gạch chân; tránh nhầm lẫn **chế độ gõ** với **kiểu gõ**, các kiểu gõ bao gồm `telex`, `vni`, ...).
+Chạy lệnh dưới trong một terminal thông thường, vì lệnh sẽ hỏi mật khẩu `sudo`:
 
-Để chuyển đổi giữa các chế độ gõ, chỉ cần nhấn vào một khung nhập liệu (một cái hộp để nhập văn bản) nào đó, sau đó nhấn tổ hợp <kbd>Shift</kbd>+<kbd>~</kbd>, một bảng với những chế độ gõ hiện có sẽ xuất hiện, bạn chỉ cần nhấn phím số tương ứng để lựa chọn.
+```sh
+cd ~/Dev/ibus-bamboo && scripts/local-install.sh
+```
 
-**Một số lưu ý:**
-- Một ứng dụng có thể hoạt động tốt với chế độ gõ này trong khi không hoạt động tốt với chế độ gõ khác.
-- Các chế độ gõ được lưu riêng biệt cho mỗi phần mềm (`firefox` có thể đang dùng chế độ 3, trong khi `libreoffice` thì lại dùng chế độ 2).
-- Bạn có thể dùng chế độ `Thêm vào danh sách loại trừ` để không gõ tiếng Việt trong một chương trình nào đó.
-- Để gõ ký tự `~` hãy nhấn tổ hợp <kbd>Shift</kbd>+<kbd>~</kbd> 2 lần.
-- Hỗ trợ Wayland trong IBus hiện chưa tốt lắm. Để có trải nghiệm gõ phím tốt hơn, hãy sử dụng Xorg.
+Script sẽ lần lượt chạy test, build, cài vào `/usr`, rồi khởi động lại IBus. Nếu máy chưa có bamboo, script tự cài đầy đủ engine, icon và file khai báo cho IBus.
 
-## Báo lỗi
-Trước khi báo lỗi vui lòng đọc [những vấn đề thường gặp](https://github.com/BambooEngine/ibus-bamboo/wiki/C%C3%A1c-v%E1%BA%A5n-%C4%91%E1%BB%81-th%C6%B0%E1%BB%9Dng-g%E1%BA%B7p) và tìm vấn đề của mình ở trong đó.
+**4. Thêm Bamboo vào danh sách bộ gõ** (chỉ cần làm một lần)
 
-Nếu trang phía trên không giải quyết vấn đề của bạn, vui lòng [báo lỗi tại đây](https://github.com/BambooEngine/ibus-bamboo/issues)
+Vào **Settings → Keyboard → Input Sources → +**, chọn **Vietnamese → Vietnamese (Bamboo)**.
 
-## Đóng góp cho dự án
+Hoặc chạy lệnh:
 
-Nếu bạn muốn hiểu thêm về dự án có thể xem thêm ở file này. [HACKING.md](./docs/HACKING.adoc)
+```sh
+gsettings set org.gnome.desktop.input-sources sources "[('xkb', 'us'), ('ibus', 'Bamboo')]"
+```
 
-Đừng ngần ngại nếu bạn có 1 Pull Request hữu dụng. Hãy gửi lại nếu bạn muốn đóng góp cho dự án.
+**5. Mở lại các ứng dụng đang chạy** (Zed, trình duyệt…) để chúng kết nối lại với IBus.
+
+### Cập nhật
+
+Sau khi sửa code hoặc kéo bản mới về, chạy lại đúng lệnh cài đặt:
+
+```sh
+cd ~/Dev/ibus-bamboo
+git pull
+scripts/local-install.sh
+```
+
+- Trước khi ghi đè, script tự sao lưu bản đang dùng thành `/usr/lib/ibus-bamboo/ibus-engine-bamboo.bak-<thời gian>`.
+- Nếu bản build ra giống hệt bản đang cài, script bỏ qua, không làm gì.
+- Chỉ muốn chạy test và build, không cài: `scripts/local-install.sh --build`.
+
+Muốn lấy thêm thay đổi mới từ dự án gốc:
+
+```sh
+git remote add upstream https://github.com/BambooEngine/ibus-bamboo.git   # chỉ chạy lần đầu
+git fetch upstream
+git merge upstream/master
+scripts/local-install.sh
+```
+
+### Quay lại bản cũ
+
+Sau mỗi lần cài, script in ra lệnh rollback tương ứng. Lệnh có dạng:
+
+```sh
+sudo install -m755 /usr/lib/ibus-bamboo/ibus-engine-bamboo.bak-<thời gian> /usr/lib/ibus-bamboo/ibus-engine-bamboo
+systemctl --user restart org.freedesktop.IBus.session.GNOME.service
+```
+
+## Sử dụng
+
+### Bật/tắt tiếng Việt
+
+- Chuyển giữa tiếng Anh và Bamboo: <kbd>Super</kbd>+<kbd>Space</kbd>, theo phím tắt chuyển bộ gõ của GNOME.
+- Kiểu gõ mặc định là **Telex**. Có thể đổi sang VNI, VIQR… trong menu Bamboo trên thanh trạng thái của GNOME.
+
+### Chế độ gõ cho từng ứng dụng
+
+Mỗi ứng dụng được lưu một **chế độ gõ** riêng. Đừng nhầm *chế độ gõ* với *kiểu gõ* (Telex, VNI…).
+
+Để đổi chế độ gõ: bấm vào ô nhập chữ của ứng dụng, nhấn <kbd>Shift</kbd>+<kbd>~</kbd>, rồi bấm phím số tương ứng:
+
+| Số | Chế độ | Ghi chú |
+|---|---|---|
+| 1 | Pre-edit | Có gạch chân khi đang gõ, ổn định nhất |
+| 2 | Surrounding Text | Không gạch chân, cần ứng dụng hỗ trợ |
+| 3 | ForwardKeyEvent I | Không gạch chân, dùng được với hầu hết ứng dụng |
+| 4 | ForwardKeyEvent II | Không gạch chân, sửa bằng Shift+Left |
+| 5 | Forward as commit | Không gạch chân, **không dùng cho Edge/Chrome** (ra ký tự sai) |
+| 6 | XTestFakeKeyEvent | Không gạch chân, giả lập phím ở mức X11 |
+| 7 | Loại trừ | Không gõ tiếng Việt trong ứng dụng này |
+
+Chế độ khuyên dùng:
+
+| Ứng dụng | Chế độ |
+|---|---|
+| Zed | 3 |
+| Edge / Chrome (kể cả web terminal) | 3 |
+| VS Code, JetBrains, terminal | 3 |
+| Ứng dụng khác | 3; nếu bị lỗi thì thử 1 |
+
+### Lưu ý
+
+- Để gõ ký tự `~`, nhấn <kbd>Shift</kbd>+<kbd>~</kbd> hai lần.
+- **Không dùng `ibus restart`**: trên Ubuntu 22.04, lệnh này tắt IBus mà không bật lại. Muốn khởi động lại IBus, dùng:
+  ```sh
+  systemctl --user restart org.freedesktop.IBus.session.GNOME.service
+  ```
+- Nên dùng phiên **Xorg**. IBus hỗ trợ Wayland chưa tốt.
+- Nếu cài lại `ibus-bamboo` từ PPA hoặc apt, bản sửa sẽ bị ghi đè. Khi đó chạy lại `scripts/local-install.sh`.
 
 ## Giấy phép
-ibus-bamboo là phần mềm tự do nguồn mở, được phát hành dưới các quy định ghi trong Giấy phép Công cộng GNU (GNU General Public License v3.0).
+
+GNU General Public License v3.0, giống dự án gốc.

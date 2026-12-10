@@ -275,6 +275,10 @@ func (e *IBusBambooEngine) getInputMode() int {
 		if im, ok := e.config.InputModeMapping[e.getWmClass()]; ok && config.ImLookupTable[im] != "" {
 			return im
 		}
+		// a browser tab without its own mode uses the browser's
+		if im, ok := e.config.InputModeMapping[baseWmClass(e.getWmClass())]; ok && config.ImLookupTable[im] != "" {
+			return im
+		}
 	}
 	if _, ok := config.ImLookupTable[e.config.DefaultInputMode]; ok {
 		return e.config.DefaultInputMode
@@ -539,7 +543,7 @@ func (e *IBusBambooEngine) inBackspaceWhiteList() bool {
 }
 
 func (e *IBusBambooEngine) inBrowserList() bool {
-	return inStringList(DefaultBrowserList, e.getWmClass())
+	return inStringList(DefaultBrowserList, baseWmClass(e.getWmClass()))
 }
 
 func (e *IBusBambooEngine) getWmClass() string {
@@ -557,8 +561,8 @@ func (e *IBusBambooEngine) getLatestWmClass() string {
 		wmClass = x11GetFocusWindowClass()
 	}
 	wmClass = strings.Replace(wmClass, "\"", "", -1)
-	if isOfficeTabBrowser(wmClass) {
-		wmClass = officeTabWmClass(wmClass, x11GetActiveWindowTitle())
+	if isTabTagBrowser(wmClass) {
+		wmClass = tabWmClass(wmClass, x11GetActiveWindowTitle())
 	}
 	return wmClass
 }

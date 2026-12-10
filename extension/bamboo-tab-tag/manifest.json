@@ -1,0 +1,20 @@
+{
+  "manifest_version": 3,
+  "name": "Bamboo Tab Tag",
+  "version": "1.1.0",
+  "description": "Tags each tab title with its site (invisibly) so ibus-bamboo can use a different Vietnamese input mode per site.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEArCgCvY3w3HTkFGiXjuF5Xi1rufIKnr7bQ75P7O+r5WTHZ5AkPhiu/DNn7HKiKNQjdwcGfaQPkbedrIEmddApehQATYGeE6GZ1bDBOiWf+tZ9Sw2QvvVv4abTWSSrQwKrN2lx91f1Px5ccph+dNAEQSNVrDLbwmqzAKZpmUpkrHwrf5aRBOuzN0ApBscobi1zRl+BfBCay6BRhS0YSYcgXjB4IOXXTp/VVb0JX4zbS1nDelnwZVL5YqqJwW/gKkg401kTFAxI25zqOpSoJ+VbZBM9wj+syt/cbCmWkn/S+MMMLwN1HBM8RlABgsaXIKGM1nPqZe9E/pNQIblWIfC1FQIDAQAB",
+  "permissions": ["tabs", "nativeMessaging"],
+  "action": {
+    "default_title": "Bamboo: kiểu gõ theo tab",
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "js": ["tag.js", "marker.js"],
+      "run_at": "document_idle",
+      "all_frames": false
+    }
+  ]
+}

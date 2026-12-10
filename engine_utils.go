@@ -557,6 +557,9 @@ func (e *IBusBambooEngine) getLatestWmClass() string {
 		wmClass = x11GetFocusWindowClass()
 	}
 	wmClass = strings.Replace(wmClass, "\"", "", -1)
+	if isOfficeTabBrowser(wmClass) {
+		wmClass = officeTabWmClass(wmClass, x11GetActiveWindowTitle())
+	}
 	return wmClass
 }
 

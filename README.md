@@ -10,15 +10,19 @@ Bản fork này gửi chữ cho ứng dụng **từng ký tự một**, nhờ v�
 - **Zed** (X11): rơi chữ khi bỏ dấu, ví dụ `tieengs` ra `tiếg`.
 - **Web terminal trên Edge/Chrome**: mất chữ sau khi bỏ dấu, ví dụ `ps ãu` gõ thêm `x` thì ra `ps `.
 
+Ngoài ra, bản fork cho phép **đặt chế độ gõ riêng cho từng trang web** trong Edge/Chrome (cần cài thêm extension). Nhờ vậy sửa được lỗi **PowerPoint Online** mất chữ ở chế độ 3, ví dụ `Giải pháp đề xuất` ra `Giai pháp đe xúâ`: đặt riêng PowerPoint sang chế độ 1, các trang khác vẫn giữ chế độ 3.
+
 ## Mục lục
 
 - [Cài đặt](#cài-đặt)
   - [Cài lần đầu](#cài-lần-đầu)
+  - [Cài extension cho Edge/Chrome](#cài-extension-cho-edgechrome)
   - [Cập nhật](#cập-nhật)
   - [Quay lại bản cũ](#quay-lại-bản-cũ)
 - [Sử dụng](#sử-dụng)
   - [Bật/tắt tiếng Việt](#bậttắt-tiếng-việt)
   - [Chế độ gõ cho từng ứng dụng](#chế-độ-gõ-cho-từng-ứng-dụng)
+  - [Chế độ gõ cho từng trang web](#chế-độ-gõ-cho-từng-trang-web)
   - [Lưu ý](#lưu-ý)
 
 ## Cài đặt
@@ -60,6 +64,31 @@ gsettings set org.gnome.desktop.input-sources sources "[('xkb', 'us'), ('ibus', 
 ```
 
 **5. Mở lại các ứng dụng đang chạy** (Zed, trình duyệt…) để chúng kết nối lại với IBus.
+
+### Cài extension cho Edge/Chrome
+
+Không bắt buộc. Chỉ cần extension này nếu muốn đặt chế độ gõ riêng cho từng trang web (xem [Chế độ gõ cho từng trang web](#chế-độ-gõ-cho-từng-trang-web)).
+
+**1. Tải extension vào trình duyệt**
+
+1. Mở `edge://extensions` (Chrome: `chrome://extensions`).
+2. Bật **Developer mode**.
+3. Bấm **Load unpacked**, chọn thư mục `~/Dev/ibus-bamboo/extension/bamboo-tab-tag`.
+4. Ghim biểu tượng **Bamboo Tab Tag** lên thanh công cụ để tiện mở bảng xem chế độ gõ.
+
+Trình duyệt sẽ báo extension có quyền "đọc và thay đổi dữ liệu trên mọi trang web". Extension cần quyền này để chạy trên mọi trang, nhưng nó chỉ thêm một tag ẩn vào tiêu đề tab, không đọc hay gửi dữ liệu nào đi.
+
+**2. Đăng ký native host** (để bảng xem chế độ gõ đọc được cấu hình bamboo)
+
+```sh
+~/Dev/ibus-bamboo/extension/bamboo-tab-tag/native-host/install.sh
+```
+
+Lệnh này không cần `sudo`. Nó tạo file khai báo trong `~/.config/{microsoft-edge,google-chrome,chromium}/NativeMessagingHosts/`. Gỡ bằng `install.sh --remove`.
+
+**3. Tải lại (F5) các tab đang mở** để extension gắn tag cho chúng.
+
+Khi cập nhật mã nguồn (`git pull`), vào `edge://extensions` và bấm nút tải lại ↻ của Bamboo Tab Tag.
 
 ### Cập nhật
 
@@ -122,8 +151,32 @@ Chế độ khuyên dùng:
 |---|---|
 | Zed | 3 |
 | Edge / Chrome (kể cả web terminal) | 3 |
+| PowerPoint, Word, Excel trên web | 1 (cần extension, xem bên dưới) |
 | VS Code, JetBrains, terminal | 3 |
 | Ứng dụng khác | 3; nếu bị lỗi thì thử 1 |
+
+### Chế độ gõ cho từng trang web
+
+Cần [cài extension](#cài-extension-cho-edgechrome). Extension gắn một tag ẩn vào tiêu đề mỗi tab, ghi tên trang (ví dụ `docs.google.com`). Riêng các trang soạn tài liệu Word, Excel, PowerPoint trên web được gắn tag `office365`. Bamboo đọc tag này và coi mỗi trang như một ứng dụng riêng.
+
+- **Đặt chế độ cho một trang:** mở tab của trang đó, bấm vào ô nhập chữ, nhấn <kbd>Shift</kbd>+<kbd>~</kbd> rồi chọn số. Dòng cuối của menu hiện tên trang, ví dụ `Microsoft-edge@docs.google.com`.
+- Trang chưa được đặt chế độ riêng sẽ dùng chế độ của trình duyệt.
+- **Xem chế độ của các tab đang mở:** bấm biểu tượng Bamboo Tab Tag. Bảng hiện từng tab kèm chế độ đang dùng, và cho biết chế độ đó là riêng cho trang, theo trình duyệt hay mặc định. Bấm vào một dòng để chuyển sang tab đó.
+
+Với PowerPoint Online, mở một bài trình chiếu, nhấn <kbd>Shift</kbd>+<kbd>~</kbd> trong ô chữ và chọn **1**. Mọi tài liệu Office sau đó đều dùng chế độ 1. Ở chế độ này, PowerPoint luôn vẽ gạch chân dưới từ đang gõ, và bamboo không tắt được gạch chân đó.
+
+Chưa cài extension thì bamboo vẫn nhận ra tab Office khi tiêu đề có tên file `.pptx`, `.docx` hoặc `.xlsx`. Tài liệu mới chưa lưu tên sẽ không được nhận ra.
+
+Lựa chọn được lưu trong `~/.config/ibus-bamboo/ibus-bamboo.config.json`, ví dụ:
+
+```json
+"InputModeMapping": {
+  "microsoft-edge:Microsoft-edge": 3,
+  "microsoft-edge:Microsoft-edge@office365": 1
+}
+```
+
+Các trang nội bộ của trình duyệt (`edge://`, trình xem PDF, cửa hàng extension) không chạy được extension, nên luôn dùng chế độ của trình duyệt. Cửa sổ ứng dụng cài từ web (PWA) vẫn theo chế độ đã đặt cho ứng dụng đó.
 
 ### Lưu ý
 

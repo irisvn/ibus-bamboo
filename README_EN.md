@@ -8,17 +8,21 @@ This fork sends text to applications **one character at a time**. That fixes the
 - **Zed** (X11): letters go missing after a tone mark, e.g. `tieengs` becomes `tiếg`.
 - **Web terminals in Edge/Chrome**: text disappears after a tone mark, e.g. `ps ãu` followed by `x` becomes `ps `.
 
+The fork can also **use a different input mode for each website** in Edge/Chrome (with an extension). That fixes **PowerPoint Online** losing text in mode 3, e.g. `Giải pháp đề xuất` becoming `Giai pháp đe xúâ`: PowerPoint gets mode 1 while other sites keep mode 3.
+
 [Tiếng Việt](README.md)
 
 ## Contents
 
 - [Installation](#installation)
   - [First install](#first-install)
+  - [Edge/Chrome extension](#edgechrome-extension)
   - [Updating](#updating)
   - [Rolling back](#rolling-back)
 - [Usage](#usage)
   - [Turning Vietnamese on and off](#turning-vietnamese-on-and-off)
   - [Per-application input modes](#per-application-input-modes)
+  - [Per-website input modes](#per-website-input-modes)
   - [Notes](#notes)
 
 ## Installation
@@ -60,6 +64,31 @@ gsettings set org.gnome.desktop.input-sources sources "[('xkb', 'us'), ('ibus', 
 ```
 
 **5. Restart any running applications** (Zed, browsers, and so on) so they reconnect to IBus.
+
+### Edge/Chrome extension
+
+Optional. You only need it to use a different input mode per website (see [Per-website input modes](#per-website-input-modes)).
+
+**1. Load the extension**
+
+1. Open `edge://extensions` (Chrome: `chrome://extensions`).
+2. Turn on **Developer mode**.
+3. Click **Load unpacked** and pick `~/Dev/ibus-bamboo/extension/bamboo-tab-tag`.
+4. Pin the **Bamboo Tab Tag** icon to the toolbar to open the input mode overview.
+
+The browser warns that the extension can "read and change all your data on all websites". It needs to run on every site, but it only adds an invisible tag to the tab title and neither reads nor sends any data.
+
+**2. Register the native host** (lets the overview read bamboo's config)
+
+```sh
+~/Dev/ibus-bamboo/extension/bamboo-tab-tag/native-host/install.sh
+```
+
+No `sudo` needed. It writes manifests into `~/.config/{microsoft-edge,google-chrome,chromium}/NativeMessagingHosts/`. Remove them with `install.sh --remove`.
+
+**3. Reload (F5) open tabs** so the extension tags them.
+
+After updating the source (`git pull`), open `edge://extensions` and click the reload button ↻ of Bamboo Tab Tag.
 
 ### Updating
 
@@ -122,8 +151,32 @@ Recommended modes:
 |---|---|
 | Zed | 3 |
 | Edge / Chrome (including web terminals) | 3 |
+| PowerPoint, Word, Excel on the web | 1 (needs the extension, see below) |
 | VS Code, JetBrains IDEs, terminals | 3 |
 | Other applications | 3, or 1 if you run into problems |
+
+### Per-website input modes
+
+Requires the [extension](#edgechrome-extension). It adds an invisible tag with the site name (e.g. `docs.google.com`) to each tab title. Word, Excel and PowerPoint document editors on the web get the tag `office365`. Bamboo reads the tag and treats each site as a separate application.
+
+- **Set a site's mode:** open a tab of the site, click a text field, press <kbd>Shift</kbd>+<kbd>~</kbd> and pick a number. The last menu line shows the site, e.g. `Microsoft-edge@docs.google.com`.
+- Sites without their own mode use the browser's mode.
+- **See the modes of open tabs:** click the Bamboo Tab Tag icon. It lists each tab with the mode it uses and whether that mode is the site's own, the browser's or the default. Click a row to switch to that tab.
+
+For PowerPoint Online, open a presentation, press <kbd>Shift</kbd>+<kbd>~</kbd> in a text box and pick **1**. Every Office document then uses mode 1. In this mode PowerPoint always underlines the word being typed, and bamboo cannot turn that underline off.
+
+Without the extension, bamboo still recognizes an Office tab when its title shows a `.pptx`, `.docx` or `.xlsx` file name. New documents that have not been named yet are not recognized.
+
+Choices are saved in `~/.config/ibus-bamboo/ibus-bamboo.config.json`, for example:
+
+```json
+"InputModeMapping": {
+  "microsoft-edge:Microsoft-edge": 3,
+  "microsoft-edge:Microsoft-edge@office365": 1
+}
+```
+
+Browser pages (`edge://`, the PDF viewer, the extension store) cannot run extensions, so they always use the browser's mode. Web app (PWA) windows keep the mode set for that app.
 
 ### Notes
 

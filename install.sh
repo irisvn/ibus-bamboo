@@ -20,10 +20,11 @@ AUTOSTART=/etc/xdg/autostart
 TARGET=$LIB/ibus-engine-bamboo
 OUT=build/ibus-engine-bamboo
 GNOME_IBUS=org.freedesktop.IBus.session.GNOME.service
-DEPS=(ibus git make golang-go gcc libx11-dev libxtst-dev libgtk-3-dev
+DEPS=(ibus ibus-gtk3 git make gcc libx11-dev libxtst-dev libgtk-3-dev
       python3-gi gir1.2-gtk-3.0 gir1.2-ibus-1.0)
-# Tray backends: XApp (Cinnamon, MATE, Xfce), AppIndicator (GNOME). Either one works.
-TRAY_DEPS=(gir1.2-xapp-1.0 gir1.2-ayatanaappindicator3-0.1)
+# Tray backends: XApp (Cinnamon, MATE, Xfce), AppIndicator (GNOME).
+XAPP=gir1.2-xapp-1.0
+INDICATOR=gir1.2-ayatanaappindicator3-0.1
 
 say() { printf '>> %s\n' "$*"; }
 die() { printf '!! %s\n' "$*" >&2; exit 1; }
@@ -31,36 +32,55 @@ is_gnome() { [[ "${XDG_CURRENT_DESKTOP:-}" == *GNOME* ]]; }
 ibus_running() { pgrep -u "$(id -u)" -x ibus-daemon >/dev/null; }
 installed() { dpkg-query -W -f='${Status}' "$1" 2>/dev/null | grep -q 'install ok installed'; }
 
+have_go() {  # a go at least as new as go.mod asks for, e.g. from Linuxbrew
+    local need have
+    command -v go >/dev/null || return 1
+    need=$(sed -n 's/^go \([0-9.]*\).*/\1/p' go.mod)
+    have=$(go version | sed -n 's/.* go\([0-9.]*\).*/\1/p')
+    [[ -n $have ]] && [[ $(printf '%s\n%s\n' "$need" "$have" | sort -V | head -1) == "$need" ]]
+}
+
 install_deps() {
+    # The tray backend bamboo-tray tries first on this desktop, then the other one.
+    local tray=("$XAPP" "$INDICATOR")
+    is_gnome && tray=("$INDICATOR" "$XAPP")
     if ! command -v apt-get >/dev/null; then
-        say "Không phải hệ apt. Hãy tự cài tương đương: ${DEPS[*]} ${TRAY_DEPS[*]}"
+        say "Không phải hệ apt. Hãy tự cài tương đương: ${DEPS[*]} golang-go ${tray[0]}"
         return
     fi
-    local missing=() tray=() p
+    local missing=() p
     for p in "${DEPS[@]}"; do installed "$p" || missing+=("$p"); done
-    for p in "${TRAY_DEPS[@]}"; do installed "$p" || tray+=("$p"); done
+    have_go || missing+=(golang-go)
+    installed "${tray[0]}" && tray=()
     ((${#missing[@]} + ${#tray[@]})) || return 0
-    say "Cài các gói còn thiếu: ${missing[*]} ${tray[*]}"
+    say "Cài các gói còn thiếu: ${missing[*]} ${tray[*]:0:1}"
     sudo apt-get update -qq
     ((${#missing[@]} == 0)) || sudo apt-get install -y "${missing[@]}"
-    for p in "${tray[@]}"; do
-        sudo apt-get install -y "$p" || say "Không cài được $p (bỏ qua, chỉ cần một trong hai gói tray)"
-    done
+    ((${#tray[@]})) || return 0
+    # Without recommends: on Ubuntu, XApp recommends pull in ruby, inxi, lm-sensors...
+    sudo apt-get install -y --no-install-recommends "${tray[0]}" && return
+    installed "${tray[1]}" && return
+    say "Không cài được ${tray[0]}, thử ${tray[1]}"
+    sudo apt-get install -y --no-install-recommends "${tray[1]}" ||
+        say "Không cài được gói biểu tượng khay (${tray[*]}). Bộ gõ vẫn dùng được, chỉ thiếu biểu tượng V/E."
 }
 
 build() {
     # Linuxbrew's binutils breaks cgo linking against system X11/GTK libs,
     # so build with the system toolchain and only borrow the go binary.
-    local go_bin version
-    go_bin="$(command -v go)" || die "Không tìm thấy go."
-    export PATH="/usr/bin:/bin:$(dirname "$(readlink -f "$go_bin")")"
+    # Call that go by its full path: with /usr/bin first in PATH, a plain `go`
+    # could be an older apt golang-go instead of the one have_go checked.
+    local go version
+    go="$(command -v go)" || die "Không tìm thấy go."
+    go="$(readlink -f "$go")"
+    export PATH="/usr/bin:/bin:$(dirname "$go")"
     export CC=/usr/bin/gcc CGO_ENABLED=1
     version="$(sed -n 's/^version="\(.*\)"/\1/p' scripts/build)-local-$(git rev-parse --short HEAD 2>/dev/null || echo src)"
     say "go test"
-    go test -mod=vendor .
+    "$go" test -mod=vendor .
     say "go build ($version)"
     mkdir -p build
-    go build -mod=vendor -ldflags "-w -s -X main.Version=${version}" -o "$OUT" .
+    "$go" build -mod=vendor -ldflags "-w -s -X main.Version=${version}" -o "$OUT" .
 }
 
 restart_ibus() {
@@ -126,12 +146,28 @@ write_root() {  # write_root PATH < content
     sudo tee "$1" >/dev/null
 }
 
+new_backup_path() {  # never reuse a name, even within the same second
+    local base path n=1
+    base="$TARGET.bak-$(date +%Y%m%d-%H%M%S)"
+    path=$base
+    while [[ -e $path ]]; do path="$base-$n"; n=$((n + 1)); done
+    echo "$path"
+}
+
+newest_backup() {
+    compgen -G "$TARGET.bak-*" | sort -V | tail -1 || true
+}
+
 install_files() {
     BACKUP=""
     if [[ -e $TARGET ]] && ! cmp -s "$OUT" "$TARGET"; then
-        BACKUP="$TARGET.bak-$(date +%Y%m%d-%H%M%S)"
+        BACKUP=$(new_backup_path)
         say "Sao lưu engine cũ: $BACKUP"
         sudo cp -p "$TARGET" "$BACKUP"
+    elif [[ ! -e $TARGET ]]; then
+        # Reinstall after --uninstall: offer the engine that was removed.
+        BACKUP=$(newest_backup)
+        [[ -z $BACKUP ]] || ! cmp -s "$OUT" "$BACKUP" || BACKUP=""
     fi
     say "Cài vào $PREFIX"
     sudo install -d "$LIB" "$SHARE" "$BIN" "$(dirname "$COMPONENT")" "$(dirname "$APP")" "$AUTOSTART"
@@ -183,12 +219,27 @@ start_tray() {
 uninstall() {
     say "Gỡ IBus Bamboo khỏi $PREFIX"
     pkill -u "$(id -u)" -f "python3 .*bin/bamboo-tray" 2>/dev/null || true
-    sudo rm -rf "$LIB" "$SHARE" "$COMPONENT" "$APP" \
+    # Keep the engine backups, plus the engine being removed, so the next
+    # ./install.sh can still print a rollback command.
+    if [[ -e $TARGET ]]; then
+        local last; last=$(newest_backup)
+        if [[ -n $last ]] && cmp -s "$TARGET" "$last"; then
+            sudo rm -f "$TARGET"
+        else
+            sudo mv "$TARGET" "$(new_backup_path)"
+        fi
+    fi
+    sudo rm -rf "$SHARE" "$COMPONENT" "$APP" \
                 "$BIN/bamboo-panel" "$BIN/bamboo-tray" "$BIN/bamboo-login" \
                 "$AUTOSTART/bamboo-tray.desktop" "$AUTOSTART/bamboo-login.desktop"
     rm -f "$HOME/.config/autostart/bamboo-tray.desktop" "$HOME/.config/autostart/bamboo-login.desktop"
     remove_old_user_install
     restart_ibus
+    if [[ -n $(newest_backup) ]]; then
+        say "Giữ lại bản sao lưu engine trong $LIB. Xoá hẳn: sudo rm -rf $LIB"
+    else
+        sudo rm -rf "$LIB"
+    fi
     say "Đã gỡ. Cấu hình trong ~/.config/ibus-bamboo được giữ lại."
 }
 

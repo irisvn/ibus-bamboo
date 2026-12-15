@@ -31,8 +31,8 @@ Every distro installs with one command, `./install.sh`. You get the engine, the 
 
 | Desktop | V/E icon | Tested on |
 |---|---|---|
-| Linux Mint Cinnamon, MATE, Xfce | XApp: left-click toggles Vietnamese/English, right-click opens the menu | Linux Mint 22.3 (real machine) |
-| Ubuntu GNOME | AppIndicator (enabled by default on Ubuntu): click to open the menu | Ubuntu 22.04, 24.04, 26.04 (Docker, no real GNOME session yet) |
+| Linux Mint Cinnamon, MATE, Xfce | XApp: left-click toggles Vietnamese/English, right-click opens the menu | Linux Mint 22.3 (real machine), Mint 22.1 (Docker) |
+| Ubuntu GNOME | AppIndicator (enabled by default on Ubuntu): click to open the menu | Ubuntu 22.04 (real machine, X11), Ubuntu 22.04, 24.04, 26.04 (Docker) |
 
 An **Xorg (X11)** session works best.
 
@@ -57,7 +57,7 @@ cd ~/Dev/ibus-bamboo && ./install.sh
 
 The script:
 
-1. Installs missing packages (Go, GTK, IBus, tray icon libraries, and so on).
+1. Installs missing packages (Go, GTK, IBus, and so on). If Go is already there (for example from Linuxbrew), it isn't installed again. Only the tray icon library for your desktop is installed: AppIndicator on GNOME, XApp elsewhere.
 2. Runs the tests and builds the engine.
 3. Removes an old per-user install from `~/.local`, if there is one.
 4. Installs the engine, control panel and V/E icon into `/usr`.
@@ -81,9 +81,9 @@ Per-application modes still take precedence over the default mode. The Vietnames
 
 **4. Restart any running applications** (Zed, browsers, and so on) so they reconnect to IBus.
 
-To uninstall: `./install.sh --uninstall`. Your settings in `~/.config/ibus-bamboo` are kept.
+To uninstall: `./install.sh --uninstall`. Your settings in `~/.config/ibus-bamboo` are kept. Engine backups, including the engine just removed, stay in `/usr/lib/ibus-bamboo` so a reinstall can still roll back; delete them with `sudo rm -rf /usr/lib/ibus-bamboo`.
 
-These steps are tested automatically on clean Ubuntu 22.04, 24.04 and 26.04 with Docker: packages, build, install, upgrading from the old `~/.local` install, the control panel, the tray icon, typing through IBus on a virtual X server, and uninstalling. Rerun them with `tests/distro/run.sh` (needs Docker). This doesn't replace a real GNOME session: the IBus systemd service, Wayland and how GNOME shows the tray icon aren't covered.
+These steps are tested automatically on clean Ubuntu 22.04, 24.04, 26.04 and Linux Mint 22.1 with Docker: packages, build, install, upgrading from the old `~/.local` install, the control panel, the tray icon, typing through IBus on a virtual X server, and uninstalling. Rerun them with `tests/distro/run.sh` (needs Docker). This doesn't replace a real GNOME session: the IBus systemd service, Wayland and how GNOME shows the tray icon aren't covered.
 
 ### Edge/Chrome extension
 
@@ -134,7 +134,7 @@ git merge upstream/master
 
 ### Rolling back
 
-When an install replaces the engine, `./install.sh` prints the matching rollback command. On GNOME it looks like this:
+When an install replaces the engine, `./install.sh` prints the matching rollback command. The same goes for reinstalling after `--uninstall`: the command points at the removed engine (if it differs from the one just installed). On GNOME it looks like this:
 
 ```sh
 sudo install -m755 /usr/lib/ibus-bamboo/ibus-engine-bamboo.bak-<timestamp> /usr/lib/ibus-bamboo/ibus-engine-bamboo

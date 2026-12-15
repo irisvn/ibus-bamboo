@@ -1,7 +1,8 @@
-# Clean Ubuntu image: only git (README step 1) plus test tooling.
+# Clean Ubuntu or Linux Mint image: only git (README step 1) plus test tooling.
 # ./install.sh has to install every other package itself.
-ARG UBUNTU=24.04
-FROM ubuntu:${UBUNTU}
+# BASE: ubuntu:22.04, ubuntu:24.04, ubuntu:26.04, linuxmintd/mint22.1-amd64 ...
+ARG BASE=ubuntu:24.04
+FROM ${BASE}
 ENV DEBIAN_FRONTEND=noninteractive TZ=Etc/UTC
 
 RUN apt-get update && apt-get install -y git

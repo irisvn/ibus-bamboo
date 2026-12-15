@@ -31,8 +31,8 @@ Mọi distro đều cài bằng một lệnh, `./install.sh`. Bản cài gồm e
 
 | Desktop | Biểu tượng V/E | Đã kiểm tra |
 |---|---|---|
-| Linux Mint Cinnamon, MATE, Xfce | XApp: nhấp trái chuyển Việt/Anh, nhấp phải mở menu | Linux Mint 22.3 (máy thật) |
-| Ubuntu GNOME | AppIndicator (Ubuntu bật sẵn): bấm vào để mở menu | Ubuntu 22.04, 24.04, 26.04 (Docker, chưa có GNOME thật) |
+| Linux Mint Cinnamon, MATE, Xfce | XApp: nhấp trái chuyển Việt/Anh, nhấp phải mở menu | Linux Mint 22.3 (máy thật), Mint 22.1 (Docker) |
+| Ubuntu GNOME | AppIndicator (Ubuntu bật sẵn): bấm vào để mở menu | Ubuntu 22.04 (máy thật, X11), Ubuntu 22.04, 24.04, 26.04 (Docker) |
 
 Nên dùng phiên **Xorg (X11)**.
 
@@ -57,7 +57,7 @@ cd ~/Dev/ibus-bamboo && ./install.sh
 
 Script lần lượt:
 
-1. Cài các gói còn thiếu (Go, GTK, IBus, thư viện cho biểu tượng khay…).
+1. Cài các gói còn thiếu (Go, GTK, IBus…). Nếu máy đã có Go (ví dụ qua Linuxbrew) thì không cài thêm. Thư viện biểu tượng khay chỉ cài loại hợp với desktop: AppIndicator trên GNOME, XApp trên desktop khác.
 2. Chạy test và build engine.
 3. Gỡ bản cài theo tài khoản cũ trong `~/.local`, nếu có.
 4. Cài engine, bảng điều khiển và biểu tượng V/E vào `/usr`.
@@ -81,9 +81,9 @@ Chế độ đặt riêng cho từng ứng dụng vẫn được ưu tiên hơn 
 
 **4. Mở lại các ứng dụng đang chạy** (Zed, trình duyệt…) để chúng kết nối lại với IBus.
 
-Gỡ cài đặt: `./install.sh --uninstall`. Cấu hình trong `~/.config/ibus-bamboo` được giữ lại.
+Gỡ cài đặt: `./install.sh --uninstall`. Cấu hình trong `~/.config/ibus-bamboo` được giữ lại. Các bản sao lưu engine (kể cả engine vừa gỡ) được giữ trong `/usr/lib/ibus-bamboo` để cài lại vẫn quay về được bản cũ; xoá hẳn bằng `sudo rm -rf /usr/lib/ibus-bamboo`.
 
-Các bước trên được kiểm tra tự động trên Ubuntu 22.04, 24.04 và 26.04 sạch bằng Docker: cài gói, build, cài đặt, nâng cấp từ bản `~/.local` cũ, bảng điều khiển, biểu tượng khay, gõ thử qua IBus trên X ảo, gỡ cài đặt. Chạy lại bằng `tests/distro/run.sh` (cần Docker). Bộ test không thay được phiên GNOME thật: dịch vụ systemd của IBus, Wayland, cách GNOME hiển thị biểu tượng khay chưa được kiểm tra.
+Các bước trên được kiểm tra tự động trên Ubuntu 22.04, 24.04, 26.04 và Linux Mint 22.1 sạch bằng Docker: cài gói, build, cài đặt, nâng cấp từ bản `~/.local` cũ, bảng điều khiển, biểu tượng khay, gõ thử qua IBus trên X ảo, gỡ cài đặt. Chạy lại bằng `tests/distro/run.sh` (cần Docker). Bộ test không thay được phiên GNOME thật: dịch vụ systemd của IBus, Wayland, cách GNOME hiển thị biểu tượng khay chưa được kiểm tra.
 
 ### Cài extension cho Edge/Chrome
 
@@ -134,7 +134,7 @@ git merge upstream/master
 
 ### Quay lại bản cũ
 
-Sau mỗi lần cài có thay đổi engine, `./install.sh` in ra lệnh rollback tương ứng. Trên GNOME, lệnh có dạng:
+Sau mỗi lần cài có thay đổi engine, `./install.sh` in ra lệnh rollback tương ứng. Cài lại sau `--uninstall` cũng vậy: lệnh trỏ tới engine đã gỡ (nếu engine đó khác bản vừa cài). Trên GNOME, lệnh có dạng:
 
 ```sh
 sudo install -m755 /usr/lib/ibus-bamboo/ibus-engine-bamboo.bak-<thời gian> /usr/lib/ibus-bamboo/ibus-engine-bamboo

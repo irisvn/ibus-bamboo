@@ -27,8 +27,9 @@ reactivate_usr_engine() {
 }
 tray_running() { pgrep -f 'python3 .*bin/bamboo-tray' >/dev/null; }
 no_tray() { ! tray_running; }
-no_bamboo_files() {
-    test ! -e /usr/lib/ibus-bamboo -a ! -e /usr/share/ibus-bamboo -a ! -e /usr/bin/bamboo-panel \
+pkg() { dpkg-query -W -f='${Status}' "$1" 2>/dev/null | grep -q 'install ok installed'; }
+no_bamboo_files() {  # engine backups in /usr/lib/ibus-bamboo are kept on purpose
+    test ! -e $ENGINE -a ! -e /usr/share/ibus-bamboo -a ! -e /usr/bin/bamboo-panel \
          -a ! -e /usr/share/ibus/component/bamboo.xml -a ! -e /etc/xdg/autostart/bamboo-tray.desktop
 }
 
@@ -67,7 +68,7 @@ fake_old_user_install() {  # what the removed scripts/install-user used to leave
 }
 
 section "Environment"
-. /etc/os-release; echo "$PRETTY_NAME"
+. /etc/os-release; echo "$PRETTY_NAME"; cat /etc/linuxmint/info 2>/dev/null | grep DESCRIPTION
 
 export DISPLAY=:99 GTK_IM_MODULE=ibus QT_IM_MODULE=ibus XMODIFIERS=@im=ibus NO_AT_BRIDGE=1
 export XDG_CURRENT_DESKTOP=X-Cinnamon
@@ -88,6 +89,9 @@ check "IBus 'Preferences' opens the panel" grep -q '<setup>/usr/bin/bamboo-panel
 check "application menu entry" grep -q 'Exec=/usr/bin/bamboo-panel' /usr/share/applications/ibus-setup-Bamboo.desktop
 check "tray and login autostart for every user" test -f /etc/xdg/autostart/bamboo-tray.desktop -a -f /etc/xdg/autostart/bamboo-login.desktop
 check "login autostart skipped on GNOME" grep -q '^NotShowIn=GNOME;' /etc/xdg/autostart/bamboo-login.desktop
+check "IBus GTK3 module installed" pkg ibus-gtk3
+check "tray: XApp installed on Cinnamon" pkg gir1.2-xapp-1.0
+check "tray installed without recommends (no ruby)" bash -c '! dpkg -s ruby >/dev/null 2>&1'
 check "Bamboo added to IBus engines" bash -c "gsettings get org.freedesktop.ibus.general preload-engines | grep -q \"'Bamboo'\""
 
 section "./install.sh again with IBus running"
@@ -121,6 +125,7 @@ check "unknown option prints usage, exits 2" bash -c './install.sh --nope >/dev/
 if gsettings list-keys org.gnome.desktop.input-sources >/dev/null 2>&1; then
     check "GNOME: install.sh adds Bamboo to Input Sources" bash -c \
         'XDG_CURRENT_DESKTOP=ubuntu:GNOME ./install.sh >>/out/commands.txt 2>&1 && gsettings get org.gnome.desktop.input-sources sources | grep -q "(.ibus., .Bamboo.)"'
+    check "GNOME: install.sh installs the AppIndicator tray backend" pkg gir1.2-ayatanaappindicator3-0.1
 fi
 
 section "Control panel and tray"
@@ -140,6 +145,18 @@ check "uninstall exits 0" quiet ./install.sh --uninstall
 check "all installed files removed" no_bamboo_files
 check "tray stopped" wait_for no_tray
 check "user config kept" test -f ~/.config/ibus-bamboo/ibus-bamboo.config.json
+check "removed engine kept as a backup" bash -c 'ls /usr/lib/ibus-bamboo/ibus-engine-bamboo.bak-* >/dev/null'
+
+section "./install.sh after --uninstall offers the kept engine"
+# Make the kept backup differ from this build, as an older version would.
+BAK=$(ls /usr/lib/ibus-bamboo/ibus-engine-bamboo.bak-* | sort | tail -1)
+echo "kept: $BAK"; echo old | sudo tee -a "$BAK" >/dev/null
+check "install.sh exits 0" bash -c './install.sh > /out/reinstall.txt 2>&1'
+check "prints rollback to the kept engine" grep -q "Quay lại bản cũ: sudo install -m755 $BAK " /out/reinstall.txt
+check "engine installed again" test -x $ENGINE
+check "uninstall exits 0" quiet ./install.sh --uninstall
+check "uninstall says how to delete the backups" bash -c './install.sh --uninstall 2>&1 | grep -q "sudo rm -rf /usr/lib/ibus-bamboo"'
+check "all installed files removed" no_bamboo_files
 
 section "Result"
 echo "$PASS passed, $FAIL failed"
